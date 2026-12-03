@@ -10,6 +10,7 @@ import { getGames, getGenres, getRecommendations } from './services/gameService.
 import './App.css'
 
 function App() {
+  const [darkMode, setDarkMode] = useState(false)
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -130,38 +131,54 @@ function App() {
   const visibleRecommendations = filterGames(recommendations, { category: selectedCategory })
 
   return (
-    <main>
-      <h1>MARS Game Finder</h1>
-      <p>Find a game that fits the time you have available.</p>
-      <GenreFilter
-        genres={genres}
-        selectedGenre={selectedGenre}
-        onGenreChange={handleGenreChange}
-        loading={genresLoading}
-        error={genresError}
-      />
-      <CategoryFilter
-        categories={playModes}
-        selectedCategory={selectedCategory}
-        onCategoryChange={handleCategoryChange}
-      />
-      <TitleSearch title={title} onTitleChange={setTitle} />
-      <GameLibrary games={visibleGames} loading={loading} error={error} />
-      <TimeInput
-        minutes={minutes}
-        onMinutesChange={handleMinutesChange}
-        onSubmit={handleFindGames}
-        loading={recommendationsLoading}
-        validationError={validationError}
-      />
-      <RecommendationList
-        games={visibleRecommendations}
-        searched={searched}
-        loading={recommendationsLoading}
-        error={recommendationsError}
-        searchLabel={searchLabel}
-      />
-    </main>
+    <div className="app" data-theme={darkMode ? 'dark' : 'light'}>
+      <main>
+        <header className="app-header">
+          <div>
+            <h1>MARS Game Finder</h1>
+            <p>Find a game that fits the time you have available.</p>
+          </div>
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-pressed={darkMode}
+            onClick={() => setDarkMode(!darkMode)}
+          >
+            {darkMode ? 'Light mode' : 'Dark mode'}
+          </button>
+        </header>
+        <div className="filter-row">
+          <GenreFilter
+            genres={genres}
+            selectedGenre={selectedGenre}
+            onGenreChange={handleGenreChange}
+            loading={genresLoading}
+            error={genresError}
+          />
+          <CategoryFilter
+            categories={playModes}
+            selectedCategory={selectedCategory}
+            onCategoryChange={handleCategoryChange}
+          />
+        </div>
+        <TimeInput
+          minutes={minutes}
+          onMinutesChange={handleMinutesChange}
+          onSubmit={handleFindGames}
+          loading={recommendationsLoading}
+          validationError={validationError}
+        />
+        <RecommendationList
+          games={visibleRecommendations}
+          searched={searched}
+          loading={recommendationsLoading}
+          error={recommendationsError}
+          searchLabel={searchLabel}
+        />
+        <TitleSearch title={title} onTitleChange={setTitle} />
+        <GameLibrary games={visibleGames} loading={loading} error={error} />
+      </main>
+    </div>
   )
 }
 

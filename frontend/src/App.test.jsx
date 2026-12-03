@@ -205,3 +205,18 @@ describe('Iteration 4 library controls', () => {
     expect(results.getByText('No games in the library fit within that time.')).toBeTruthy()
   })
 })
+
+it('switches between light and dark mode without resetting the library filters', async () => {
+  await openApp()
+  titleSearch('hades')
+  const toggle = screen.getByRole('button', { name: 'Dark mode' })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(toggle)
+  expect(screen.getByRole('button', { name: 'Light mode' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('main').parentElement.getAttribute('data-theme')).toBe('dark')
+  expect(screen.getByLabelText('Game title').value).toBe('hades')
+  expect(library().getByRole('heading', { name: 'Hades' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Light mode' }))
+  expect(screen.getByRole('main').parentElement.getAttribute('data-theme')).toBe('light')
+  expect(getGames).toHaveBeenCalledTimes(1)
+})
