@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import GameLibrary from './components/GameLibrary.jsx'
 import GenreFilter from './components/GenreFilter.jsx'
+import CategoryFilter from './components/CategoryFilter.jsx'
+import TitleSearch from './components/TitleSearch.jsx'
+import { filterGames, playModesOf } from './services/filterGames.js'
 import TimeInput from './components/TimeInput.jsx'
 import RecommendationList from './components/RecommendationList.jsx'
 import { getGames, getGenres, getRecommendations } from './services/gameService.js'
@@ -14,6 +17,9 @@ function App() {
   const [selectedGenre, setSelectedGenre] = useState('')
   const [genresLoading, setGenresLoading] = useState(true)
   const [genresError, setGenresError] = useState(false)
+  const [playModes, setPlayModes] = useState([])
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [title, setTitle] = useState('')
   const [minutes, setMinutes] = useState('')
   const [validationError, setValidationError] = useState('')
   const [recommendations, setRecommendations] = useState([])
@@ -47,7 +53,10 @@ function App() {
 
     getGames(selectedGenre)
       .then((library) => {
-        if (active) setGames(library)
+        if (active) {
+          setGames(library)
+          if (!selectedGenre) setPlayModes(playModesOf(library))
+        }
       })
       .catch(() => {
         if (active) setError(true)
@@ -67,6 +76,11 @@ function App() {
     setSelectedGenre(genre)
     setLoading(true)
     setError(false)
+  }
+
+  function handleCategoryChange(category) {
+    clearSearch()
+    setSelectedCategory(category)
   }
 
   function clearSearch() {
@@ -97,7 +111,7 @@ function App() {
       const results = await getRecommendations(availableMinutes, selectedGenre)
       if (version !== searchVersion.current) return
       setRecommendations(results)
-      setSearchLabel(`Games for ${availableMinutes} min · ${selectedGenre || 'All genres'}`)
+      setSearchLabel(`Games for ${availableMinutes} min · ${selectedGenre || 'All genres'}${selectedCategory ? ` · ${selectedCategory}` : ''}`)
       setSearched(true)
     } catch {
       if (version === searchVersion.current) setRecommendationsError(true)
@@ -112,6 +126,9 @@ function App() {
     setValidationError('')
   }
 
+  const visibleGames = filterGames(games, { category: selectedCategory, title })
+  const visibleRecommendations = filterGames(recommendations, { category: selectedCategory })
+
   return (
     <main>
       <h1>MARS Game Finder</h1>
@@ -123,7 +140,13 @@ function App() {
         loading={genresLoading}
         error={genresError}
       />
-      <GameLibrary games={games} loading={loading} error={error} />
+      <CategoryFilter
+        categories={playModes}
+        selectedCategory={selectedCategory}
+        onCategoryChange={handleCategoryChange}
+      />
+      <TitleSearch title={title} onTitleChange={setTitle} />
+      <GameLibrary games={visibleGames} loading={loading} error={error} />
       <TimeInput
         minutes={minutes}
         onMinutesChange={handleMinutesChange}
@@ -132,7 +155,7 @@ function App() {
         validationError={validationError}
       />
       <RecommendationList
-        games={recommendations}
+        games={visibleRecommendations}
         searched={searched}
         loading={recommendationsLoading}
         error={recommendationsError}
