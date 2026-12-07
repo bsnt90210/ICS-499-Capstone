@@ -117,3 +117,106 @@ describe('Iteration 3 player flow', () => {
     expect(getRecommendations).toHaveBeenLastCalledWith(60, '')
   })
 })
+
+const rocketLeague = {
+  ...hades, id: 5, title: 'Rocket League', genres: ['Sports'],
+  categories: ['Multi-player', 'PvP'], estimatedMinutes: 30,
+}
+const stardewValley = {
+  ...hades, id: 2, title: 'Stardew Valley', genres: ['RPG'],
+  categories: ['Co-op', 'Single-player'],
+}
+
+function library() {
+  return within(screen.getByRole('region', { name: 'Game library' }))
+}
+
+function playMode(value) {
+  fireEvent.change(screen.getByLabelText('Play mode'), { target: { value } })
+}
+
+function titleSearch(value) {
+  fireEvent.change(screen.getByLabelText('Game title'), { target: { value } })
+}
+
+describe('Iteration 4 library controls', () => {
+  beforeEach(() => {
+    getGames.mockImplementation(async (genre) => genre === 'RPG'
+      ? [hades, stardewValley]
+      : [hades, rocketLeague, stardewValley])
+    getRecommendations.mockResolvedValue([hades, rocketLeague, stardewValley])
+  })
+
+  it('combines genre, play mode and title, and clears only the title filter', async () => {
+    await openApp()
+    fireEvent.change(screen.getByLabelText('Genre'), { target: { value: 'RPG' } })
+    await waitFor(() => expect(library().queryByText('Loading games...')).toBeNull())
+    playMode('Single-player')
+    titleSearch('  HADES ')
+    expect(library().getByRole('heading', { name: 'Hades' })).toBeTruthy()
+    expect(library().queryByRole('heading', { name: 'Stardew Valley' })).toBeNull()
+    titleSearch('')
+    expect(library().getByRole('heading', { name: 'Stardew Valley' })).toBeTruthy()
+    expect(library().queryByRole('heading', { name: 'Rocket League' })).toBeNull()
+    expect(within(screen.getByLabelText('Play mode')).getByRole('option', { name: 'PvP' })).toBeTruthy()
+    expect(getGames).toHaveBeenCalledTimes(2)
+  })
+
+  it('filters the library and recommendations by play mode without new API parameters', async () => {
+    await openApp()
+    playMode('PvP')
+    expect(library().getAllByRole('heading', { level: 3 })).toHaveLength(1)
+    expect(library().getByRole('heading', { name: 'Rocket League' })).toBeTruthy()
+    minutes('30')
+    search()
+    await screen.findByText('Games for 30 min · All genres · PvP')
+    const results = within(screen.getByRole('region', { name: 'Recommendations' }))
+    expect(results.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+    expect(results.getByRole('heading', { name: 'Rocket League' })).toBeTruthy()
+    expect(getRecommendations).toHaveBeenLastCalledWith(30, '')
+    playMode('')
+    expect(library().getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(results.queryByRole('list')).toBeNull()
+  })
+
+  it('shows no matches and restores the library when the title is cleared', async () => {
+    await openApp()
+    titleSearch('not a game')
+    expect(library().getByText('No games match that search.')).toBeTruthy()
+    titleSearch('')
+    expect(library().getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(getGames).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a pending search after play mode changes, then handles no matching play mode', async () => {
+    let resolveSearch
+    getRecommendations.mockImplementationOnce(() => new Promise((resolve) => { resolveSearch = resolve }))
+    await openApp()
+    minutes('30')
+    search()
+    playMode('PvP')
+    resolveSearch([rocketLeague])
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Find Games' }).disabled).toBe(false))
+    const results = within(screen.getByRole('region', { name: 'Recommendations' }))
+    expect(results.queryByRole('list')).toBeNull()
+    getRecommendations.mockResolvedValueOnce([hades])
+    search()
+    await screen.findByText('Games for 30 min · All genres · PvP')
+    expect(results.getByText('No games in the library fit within that time.')).toBeTruthy()
+  })
+})
+
+it('switches between light and dark mode without resetting the library filters', async () => {
+  await openApp()
+  titleSearch('hades')
+  const toggle = screen.getByRole('button', { name: 'Dark mode' })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(toggle)
+  expect(screen.getByRole('button', { name: 'Light mode' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('main').parentElement.getAttribute('data-theme')).toBe('dark')
+  expect(screen.getByLabelText('Game title').value).toBe('hades')
+  expect(library().getByRole('heading', { name: 'Hades' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Light mode' }))
+  expect(screen.getByRole('main').parentElement.getAttribute('data-theme')).toBe('light')
+  expect(getGames).toHaveBeenCalledTimes(1)
+})
