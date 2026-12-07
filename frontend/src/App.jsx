@@ -6,7 +6,7 @@ import TitleSearch from './components/TitleSearch.jsx'
 import { filterGames, playModesOf } from './services/filterGames.js'
 import TimeInput from './components/TimeInput.jsx'
 import RecommendationList from './components/RecommendationList.jsx'
-import { getGames, getGenres, getRecommendations } from './services/gameService.js'
+import { getGames, getGenres, getRecommendations, getRediscover } from './services/gameService.js'
 import './App.css'
 
 function App() {
@@ -28,6 +28,7 @@ function App() {
   const [recommendationsError, setRecommendationsError] = useState(false)
   const [searched, setSearched] = useState(false)
   const [searchLabel, setSearchLabel] = useState('')
+  const [rediscover, setRediscover] = useState(false)
   const searchVersion = useRef(0)
 
   useEffect(() => {
@@ -92,7 +93,7 @@ function App() {
     setSearchLabel('')
   }
 
-  async function handleFindGames(event) {
+  async function handleFindGames(event, rediscoverSearch = false) {
     event.preventDefault()
     if (recommendationsLoading) return
     const availableMinutes = Number(minutes)
@@ -107,12 +108,13 @@ function App() {
     clearSearch()
     const version = searchVersion.current
     setRecommendationsLoading(true)
+    setRediscover(rediscoverSearch)
 
     try {
-      const results = await getRecommendations(availableMinutes, selectedGenre)
+      const results = await (rediscoverSearch ? getRediscover : getRecommendations)(availableMinutes, selectedGenre)
       if (version !== searchVersion.current) return
       setRecommendations(results)
-      setSearchLabel(`Games for ${availableMinutes} min · ${selectedGenre || 'All genres'}${selectedCategory ? ` · ${selectedCategory}` : ''}`)
+      setSearchLabel(`${rediscoverSearch ? 'Rediscover' : 'Games'} for ${availableMinutes} min · ${selectedGenre || 'All genres'}${selectedCategory ? ` · ${selectedCategory}` : ''}`)
       setSearched(true)
     } catch {
       if (version === searchVersion.current) setRecommendationsError(true)
@@ -165,6 +167,7 @@ function App() {
           minutes={minutes}
           onMinutesChange={handleMinutesChange}
           onSubmit={handleFindGames}
+          onRediscover={(event) => handleFindGames(event, true)}
           loading={recommendationsLoading}
           validationError={validationError}
         />
@@ -174,6 +177,7 @@ function App() {
           loading={recommendationsLoading}
           error={recommendationsError}
           searchLabel={searchLabel}
+          rediscover={rediscover}
         />
         <TitleSearch title={title} onTitleChange={setTitle} />
         <GameLibrary games={visibleGames} loading={loading} error={error} />

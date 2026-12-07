@@ -1,4 +1,4 @@
-function TimeInput({ minutes, onMinutesChange, onSubmit, loading, validationError }) {
+function TimeInput({ minutes, onMinutesChange, onSubmit, onRediscover, loading, validationError }) {
   return (
     <section className="time-section" aria-labelledby="time-heading">
       <h2 id="time-heading">Find games for your time</h2>
@@ -16,6 +16,7 @@ function TimeInput({ minutes, onMinutesChange, onSubmit, loading, validationErro
             aria-invalid={Boolean(validationError)}
           />
           <button type="submit" disabled={loading}>Find Games</button>
+          <button type="button" onClick={onRediscover} disabled={loading}>Rediscover</button>
         </div>
         {validationError && <p id="time-error" role="alert">{validationError}</p>}
       </form>

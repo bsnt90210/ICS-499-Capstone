@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App.jsx'
-import { getGames, getGenres, getRecommendations } from './services/gameService.js'
+import { getGames, getGenres, getRecommendations, getRediscover } from './services/gameService.js'
 
 vi.mock('./services/gameService.js', () => ({
   getGames: vi.fn(),
   getGenres: vi.fn(),
   getRecommendations: vi.fn(),
+  getRediscover: vi.fn(),
 }))
 
 const hades = {
@@ -35,6 +36,7 @@ beforeEach(() => {
   getGames.mockResolvedValue([hades])
   getGenres.mockResolvedValue(['Action', 'RPG', 'Strategy'])
   getRecommendations.mockResolvedValue([hades])
+  getRediscover.mockResolvedValue([hades])
 })
 
 afterEach(cleanup)
@@ -219,4 +221,27 @@ it('switches between light and dark mode without resetting the library filters',
   fireEvent.click(screen.getByRole('button', { name: 'Light mode' }))
   expect(screen.getByRole('main').parentElement.getAttribute('data-theme')).toBe('light')
   expect(getGames).toHaveBeenCalledTimes(1)
+})
+
+it('rediscover uses the same minute validation and genre, then clears old picks', async () => {
+  await openApp()
+  fireEvent.click(screen.getByRole('button', { name: 'Rediscover' }))
+  expect(getRediscover).not.toHaveBeenCalled()
+  minutes('60')
+  fireEvent.change(screen.getByLabelText('Genre'), { target: { value: 'RPG' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Rediscover' }))
+  await screen.findByText('Rediscover for 60 min · RPG')
+  expect(getRediscover).toHaveBeenCalledWith(60, 'RPG')
+  minutes('30')
+  expect(screen.queryByText('Rediscover for 60 min · RPG')).toBeNull()
+})
+
+it('shows a Rediscover failure and allows retry with an empty result', async () => {
+  getRediscover.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([])
+  await openApp()
+  minutes('60')
+  fireEvent.click(screen.getByRole('button', { name: 'Rediscover' }))
+  await screen.findByRole('alert')
+  fireEvent.click(screen.getByRole('button', { name: 'Rediscover' }))
+  await screen.findByText('No rediscover picks match these filters.')
 })

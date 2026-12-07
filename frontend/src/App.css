@@ -282,3 +282,8 @@ form [role='alert'] {
     width: 100%;
   }
 }
+
+.game-picture { aspect-ratio: 460 / 215; background: var(--panel); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 10px; }
+.game-picture img { width: 100%; height: 100%; object-fit: cover; }
+.game-picture span { font-size: 12px; }
+.form-row { flex-wrap: wrap; }

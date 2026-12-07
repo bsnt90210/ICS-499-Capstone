@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import GameCard from './GameCard.jsx'
 
 afterEach(cleanup)
@@ -25,4 +25,13 @@ it('shows Never played for a null date and handles empty metadata', () => {
   expect(screen.getByText('Last played: Never played')).toBeTruthy()
   expect(screen.getByText('Total playtime: 0.0 hours')).toBeTruthy()
   expect(screen.getByText('Uncategorized')).toBeTruthy()
+})
+
+it('shows the supplied image and falls back when loading fails', () => {
+  render(<ul><GameCard game={{ id: 1, title: 'Hades', gamePictureUrl: 'https://example.com/cover.jpg' }} /></ul>)
+  const image = screen.getByRole('img', { name: 'Hades cover' })
+  expect(image.getAttribute('src')).toBe('https://example.com/cover.jpg')
+  fireEvent.error(image)
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.getByText('No image available')).toBeTruthy()
 })
