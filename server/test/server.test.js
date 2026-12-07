@@ -11,10 +11,10 @@ const csvPath = join(directory, 'tester.csv');
 const databasePath = join(directory, 'games.sqlite');
 const processes = [];
 after(() => processes.forEach(child => child.kill()));
-const header = 'id,title,estimatedMinutes,playtimeMinutes,lastPlayed,genres,categories\n';
+const header = 'id,title,estimatedMinutes,playtimeMinutes,lastPlayed,genres,categories,header_image\n';
 const metadata = names => `"${JSON.stringify(names.map(description => ({ description }))).replaceAll('"', '""')}"`;
-const row = (id, title, minutes, genres = ['Strategy'], categories = ['Single-player'], playtime = '90', date = '2024-11-28') =>
-  `${id},${title},${minutes},${playtime},${date},${metadata(genres)},${metadata(categories)}\n`;
+const row = (id, title, minutes, genres = ['Strategy'], categories = ['Single-player'], playtime = '90', date = '2024-11-28', image = '') =>
+  `${id},${title},${minutes},${playtime},${date},${metadata(genres)},${metadata(categories)},${image}\n`;
 async function freePort() {
   const listener = createServer();
   await new Promise(resolve => listener.listen(0, '127.0.0.1', resolve));
@@ -52,7 +52,7 @@ test('API contract: metadata, filters, inclusive time, validation, JSON errors a
   let response = await get('/api/games');
   const games = await response.json();
   assert.deepEqual(games.map(game => game.id), [1, 2, 3]);
-  assert.deepEqual(games[0], { id: 1, title: 'Short', estimatedMinutes: 15, playtimeMinutes: 90, lastPlayed: '2024-11-28', genres: ['RPG', 'Strategy'], categories: ['Co-op', 'Single-player'] });
+  assert.deepEqual(games[0], { id: 1, title: 'Short', estimatedMinutes: 15, playtimeMinutes: 90, lastPlayed: '2024-11-28', gamePictureUrl: null, genres: ['RPG', 'Strategy'], categories: ['Co-op', 'Single-player'] });
   assert.deepEqual(games[2].genres, ['Uncategorized']);
   assert.deepEqual(games[2].categories, []);
   assert.equal(games[2].playtimeMinutes, 0);
@@ -99,7 +99,7 @@ test('CSV validation rejects bad rows and missing columns without rounding or tr
     [header + row(1, 'Bad', 30, [], [], '0', '2024-02-30'), /CSV line 2/],
     [header + row(1, '', 30), /CSV line 2/],
     [header + row(1, 'First', 30) + row(1, 'Duplicate', 30), /CSV line 3/],
-    [header + '1,Bad,30,0,,not-json,[]\n', /CSV line 2/],
+    [header + '1,Bad,30,0,,not-json,[],\n', /CSV line 2/],
     ['id,title\n1,Missing\n', /Missing required CSV column/],
     [header, /at least one game/],
   ];
@@ -107,4 +107,34 @@ test('CSV validation rejects bad rows and missing columns without rounding or tr
     await writeFile(csvPath, csv);
     await assert.rejects(startServer(), error);
   }
+});
+
+test('Rediscover ranks never-played games first, limits to five, and returns images', async () => {
+  const image = 'https://example.com/cover.jpg';
+  await writeFile(csvPath, header +
+    row(1, 'Recent', 30, ['RPG'], [], '30', '2025-01-01', image) +
+    row(2, 'Never', 30, ['RPG'], [], '0', '', image) +
+    row(3, 'Older', 30, ['Strategy'], [], '90', '2020-01-01') +
+    row(4, 'Older less played', 30, ['Strategy'], [], '30', '2020-01-01') +
+    row(5, 'Middle', 30, ['Strategy'], [], '30', '2022-01-01') +
+    row(6, 'Newest', 30, ['Strategy'], [], '30', '2026-01-01') +
+    row(7, 'Too long', 60, ['RPG'], [], '0', ''));
+  const server = await startServer();
+  const get = path => fetch(`${server.base}${path}`);
+  const picks = await (await get('/api/rediscover?availableMinutes=30')).json();
+  assert.deepEqual(picks.map(game => game.id), [2, 4, 3, 5, 1]);
+  assert.equal(picks[0].gamePictureUrl, image);
+  assert.equal(picks[1].gamePictureUrl, null);
+  assert.deepEqual(picks[0].genres, ['RPG']);
+  assert.deepEqual(picks[0].categories, []);
+  assert.deepEqual((await (await get('/api/rediscover?availableMinutes=30&genre=%20rpg%20')).json()).map(game => game.id), [2, 1]);
+  assert.deepEqual(await (await get('/api/rediscover?availableMinutes=10')).json(), []);
+  for (const query of ['', '?availableMinutes=0', '?availableMinutes=3e1', '?availableMinutes=1.5', '?availableMinutes=9007199254740992', '?availableMinutes=30&availableMinutes=60', '?availableMinutes=30&genre=RPG&genre=Strategy']) {
+    assert.equal((await get(`/api/rediscover${query}`)).status, 400, query);
+  }
+  const games = await (await get('/api/games')).json();
+  const recommendations = await (await get('/api/recommendations?availableMinutes=30')).json();
+  assert.equal(games[0].gamePictureUrl, image);
+  assert.equal(recommendations.find(game => game.id === 1).gamePictureUrl, image);
+  await stopServer(server.child);
 });

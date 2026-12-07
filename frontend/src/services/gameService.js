@@ -25,3 +25,9 @@ export function getRecommendations(availableMinutes, genre = '') {
   if (genre) query.set('genre', genre)
   return getGameArray(`/api/recommendations?${query}`)
 }
+
+export function getRediscover(availableMinutes, genre = '') {
+  const query = new URLSearchParams({ availableMinutes: String(availableMinutes) })
+  if (genre) query.set('genre', genre)
+  return getGameArray(`/api/rediscover?${query}`)
+}

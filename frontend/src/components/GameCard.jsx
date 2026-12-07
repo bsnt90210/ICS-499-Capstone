@@ -1,5 +1,8 @@
+import { useState } from 'react'
+
 function GameCard({ game }) {
-  // Keep the Iteration 2 library readable until the new API is available.
+  const [failedImage, setFailedImage] = useState(null)
+  const showImage = game.gamePictureUrl && failedImage !== game.gamePictureUrl
   const genres = game.genres ?? (game.genre ? [game.genre] : [])
   const playtime = Number.isFinite(game.playtimeMinutes)
     ? `${(game.playtimeMinutes / 60).toFixed(1)} hours`
@@ -10,6 +13,12 @@ function GameCard({ game }) {
 
   return (
     <li className="game-card">
+      <div className="game-picture">
+        {showImage ? (
+          <img src={game.gamePictureUrl} alt={`${game.title} cover`} loading="lazy"
+            onError={() => setFailedImage(game.gamePictureUrl)} />
+        ) : <span>No image available</span>}
+      </div>
       <h3>{game.title}</h3>
       <p>{genres.length ? genres.join(' · ') : 'Uncategorized'}</p>
       {game.categories?.length > 0 && (
