@@ -1,3 +1,4 @@
+
 # MARS Game Finder
 
 [![CI](https://github.com/bsnt90210/ICS-499-Capstone/actions/workflows/hello.yml/badge.svg?branch=main)](https://github.com/bsnt90210/ICS-499-Capstone/actions/workflows/hello.yml)
@@ -8,19 +9,32 @@ MARS Game Finder helps you pick a game when you have a limited amount of time to
 
 The app uses React for the page, Express for the API, and SQLite to store the games loaded from `tester.csv`.
 
-## Iteration 3 progress
+## Iteration 4 progress
 
-The frontend now has a genre dropdown. Picking a genre filters the library, and Find Games sends that genre along with your available minutes. All genres removes the genre filter. Cards in both lists use the same component, with space for genres, play modes, estimated session length, total hours played, and the last-played date. A missing play date in the new data shows as “Never played.”
+The frontend supports genre filtering, play-mode filtering, and case-insensitive game title searches. Users can combine filters to narrow down the game library and use Find Games to receive recommendations based on their available time and selected filters.
 
-The minutes field accepts plain positive whole numbers. Blank input, decimals, negative numbers, and values such as `3e1` show a message without sending a search. Results show which time and genre you searched for and clear when either input changes. If genres cannot load, time searches still work across all genres.
+Cards display game cover images, genres, play modes, estimated session length, total hours played, and the last-played date. A missing play date shows as "Never played."
 
-The integrated Iteration 3 code uses 103 games and five SQLite tables. The frontend and backend share the response contract below. The library and recommendations both include genre names, play modes, and sample play history.
+Iteration 4 also introduces Rediscover recommendations, which prioritize games that have never been played, along with a dark mode option.
 
-The dataset is sample data. Genres and play modes come from Steam store data, while session lengths, playtimes, and play dates are hand-entered examples. The app does not connect to a Steam account. Steam import, game images, Rediscover, and AI explanations are future work.
+The minutes field accepts plain positive whole numbers within the safe integer range. Blank input, decimals, negative numbers, and values such as `3e1` show a validation message without sending a search request.
+
+The integrated Iteration 4 application uses a sample library of 103 games. The library and recommendations include genre names, play modes, and sample play history.
+
+The dataset is sample data. Genres and play modes come from Steam store data, while session lengths, playtimes, and play dates are hand-entered examples. The app does not connect to a Steam account. Steam account integration and AI-generated recommendation explanations remain future work.
 
 ## Run locally
 
-Use Node 24.19.0 (see `.node-version`). In separate terminals, from the repository root:
+Use Node 24.19.0 (see `.node-version`).
+
+Clone the repository:
+
+```sh
+git clone https://github.com/bsnt90210/ICS-499-Capstone.git
+cd ICS-499-Capstone
+```
+
+In separate terminals, from the repository root:
 
 ```sh
 cd server
@@ -38,14 +52,33 @@ Open the local URL printed by Vite. It forwards `/api` requests to Express on po
 
 ## Check the app
 
+After installing dependencies in both packages, run the following commands from the repository root:
+
 ```sh
 cd frontend && npm run lint && npm run test:coverage && npm run build
 cd ../server && npm run test:coverage
 ```
 
-The frontend has 21 Vitest tests covering input validation, genre requests, card fields, empty and error messages, and clearing old results. Run `npm test` or `npm run test:coverage` from `frontend/`. Run `npm run test:coverage` from `server/` for the API and CSV tests. Both packages have locked test dependencies and CI coverage gates. Frontend tests use simulated API responses; backend tests start real temporary servers.
+The frontend has 36 Vitest tests covering input validation, filtering, card fields, API requests, empty and error messages, and recommendation behavior.
+
+The backend has 3 automated tests covering API behavior, CSV validation, database initialization, and Rediscover functionality.
+
+Run `npm test` or `npm run test:coverage` from `frontend/`. Run `npm run test:coverage` from `server/` for the API and CSV tests. Both packages have locked test dependencies and CI coverage gates. Frontend tests use simulated API responses; backend tests start real temporary servers.
 
 The backend tests use a temporary CSV and database. The server reloads `tester.csv` into SQLite on startup, so games removed from the CSV are removed from the database too.
+
+### Coverage results
+
+The following results were recorded on December 7, 2026, at commit `9f7c432`.
+
+| Metric | Frontend | Backend |
+|---|---:|---:|
+| Statements | 91.48% | 96.65% |
+| Branches | 87.16% | 91.35% |
+| Functions | 93.33% | 100% |
+| Lines | 95.08% | 96.65% |
+
+All 39 automated tests passed, and both packages met their configured coverage thresholds.
 
 ## API
 
@@ -53,9 +86,24 @@ The current backend has these routes:
 
 - `GET /api/health` checks whether the server is running.
 - `GET /api/games` returns the sample library.
+- `GET /api/genres` returns available genre names.
 - `GET /api/recommendations?availableMinutes=30` returns games with estimated sessions of 30 minutes or less.
+- `GET /api/rediscover` returns games recommended for rediscovery.
 
-The API also provides `GET /api/genres` and an optional `genre` parameter on both game routes. For example, `/api/recommendations?availableMinutes=60&genre=Strategy` should return Strategy games that fit within 60 minutes. The game routes return arrays, and `/api/genres` returns an array of names. Each game has `id`, `title`, `genres`, `categories`, `estimatedMinutes`, `playtimeMinutes`, and `lastPlayed` (YYYY-MM-DD or null).
+The API supports an optional `genre` parameter on the library and time-based recommendation routes. For example, `/api/recommendations?availableMinutes=60&genre=Strategy` should return Strategy games that fit within 60 minutes.
+
+Game information includes `id`, `title`, `genres`, `categories`, `estimatedMinutes`, `playtimeMinutes`, and `lastPlayed` (YYYY-MM-DD or null).
+
+## Performance
+
+Basic performance testing was conducted on December 7, 2026, against the live application using Chrome DevTools with caching disabled after the service had warmed up.
+
+| Test | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Page network finish | 761 ms | 921 ms | 735 ms |
+| 30-minute recommendation | 113 ms | 113 ms | 149 ms |
+
+All six measurements were below the project's 3,000 ms performance target. These results represent basic performance checks, not full load or stress testing.
 
 ## Render
 
@@ -63,6 +111,8 @@ The API also provides `GET /api/genres` and an optional `genre` parameter on bot
 
 SQLite is rebuilt from the bundled CSV when the server starts. Changes made only in the database are not saved across rebuilds.
 
-The checked-in GitHub Actions workflow runs frontend lint and build, plus backend syntax checks and tests, on pushes and pull requests. Both jobs also run coverage gates, upload HTML coverage reports, and run `npm audit --audit-level=high`. The backend coverage tooling has four moderate dependency findings; the agreed gate blocks high-severity findings.
+The checked-in GitHub Actions workflow runs frontend lint, tests, and build, plus backend syntax checks and tests, on pushes and pull requests. Both jobs also run coverage gates, upload HTML coverage reports, and run `npm audit --audit-level=high`.
 
-On October 31, we set Render’s auto-deploy option to “After CI Checks Pass” and protected `main` on GitHub. Changes now go through a pull request, with the branch up to date and both “Frontend lint & build” and “Backend install & test” passing before merge. The rules also apply to admins.
+As of December 7, 2026, the frontend has zero reported vulnerabilities. The backend coverage tooling has four moderate dependency findings. Neither package has reported high or critical vulnerabilities, and both pass the agreed security gate.
+
+On October 31, we set Render's auto-deploy option to "After CI Checks Pass" and protected `main` on GitHub. Changes now go through a pull request, with the branch up to date and both "Frontend lint & build" and "Backend install & test" passing before merge. The rules also apply to admins.
