@@ -5,6 +5,8 @@
 
 [Open the live app](https://mars-game-finder.onrender.com/)
 
+![MARS Game Finder with genre and play-mode filters, time search, and game cards](docs/ui-final.png)
+
 MARS Game Finder helps you pick a game when you have a limited amount of time to play. Enter the minutes you have, and it returns games with estimated sessions that fit. A game that takes exactly that long is included, and shorter sessions appear first.
 
 The app uses React for the page, Express for the API, and SQLite to store the games loaded from `tester.csv`.
