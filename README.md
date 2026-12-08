@@ -90,11 +90,11 @@ The current backend has these routes:
 - `GET /api/games` returns the sample library.
 - `GET /api/genres` returns available genre names.
 - `GET /api/recommendations?availableMinutes=30` returns games with estimated sessions of 30 minutes or less.
-- `GET /api/rediscover` returns games recommended for rediscovery.
+- `GET /api/rediscover?availableMinutes=60` returns up to five games, with never-played games first, then older play dates.
 
-The API supports an optional `genre` parameter on the library and time-based recommendation routes. For example, `/api/recommendations?availableMinutes=60&genre=Strategy` should return Strategy games that fit within 60 minutes.
+The library, Find Games and Rediscover accept an optional `genre`. For example, `/api/recommendations?availableMinutes=60&genre=Strategy` returns Strategy games that fit within 60 minutes. Play-mode and title filtering happen in the browser.
 
-Game information includes `id`, `title`, `genres`, `categories`, `estimatedMinutes`, `playtimeMinutes`, and `lastPlayed` (YYYY-MM-DD or null).
+Each game includes `id`, `title`, `genres`, `categories`, `estimatedMinutes`, `playtimeMinutes`, `lastPlayed` and `gamePictureUrl`. The last-played date is `YYYY-MM-DD` or null. Missing image URLs are null.
 
 ## Performance
 
