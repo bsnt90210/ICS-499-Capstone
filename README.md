@@ -118,3 +118,48 @@ The checked-in GitHub Actions workflow runs frontend lint, tests, and build, plu
 As of December 7, 2026, the frontend has zero reported vulnerabilities. The backend coverage tooling has four moderate dependency findings. Neither package has reported high or critical vulnerabilities, and both pass the agreed security gate.
 
 On October 31, we set Render's auto-deploy option to "After CI Checks Pass" and protected `main` on GitHub. Changes now go through a pull request, with the branch up to date and both "Frontend lint & build" and "Backend install & test" passing before merge. The rules also apply to admins.
+
+## Tech stack and architecture
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 8 |
+| Backend | Node.js 24, Express 5 |
+| Database | SQLite (built-in `node:sqlite`), loaded from `tester.csv` with `csv-parse` |
+| Testing | Vitest (frontend), Node test runner with c8 coverage (backend) |
+| CI/CD | GitHub Actions; Render deploys after CI passes |
+
+```mermaid
+flowchart LR
+    U[Player's browser] -->|page and /api requests| E
+    subgraph Render web service
+        E[Express API<br/>server/src/server.js] --> D[(SQLite)]
+        E -->|serves| F[Built React app]
+    end
+    C[tester.csv] -->|loaded on startup| D
+```
+
+- **Browser (React):** `App.jsx` holds the page state. Components in `frontend/src/components` render the filters, time input, title search, recommendations and game cards. `gameService.js` calls the API, and `filterGames.js` applies play-mode and title filtering in the browser.
+- **API (Express):** `server/src/server.js` serves the built frontend and the `/api` routes, and handles time and genre filtering for Find Games and Rediscover.
+- **Data (SQLite):** on startup, the server rebuilds the database from `tester.csv`. The schema is in `server/sql`.
+
+## Team
+
+Team MARS, ICS 499 Software Engineering and Capstone Project, Metropolitan State University, Fall 2026.
+
+| Member | Iteration 4 role |
+|---|---|
+| Suraz Basnet | Frontend and release |
+| Andrey Yefremov | Backend additions |
+| Muniib Omar | CI, test coverage, performance and V&V |
+| Ronald Johnson | Final report, user manual, presentation and submission package |
+
+## AI use disclosure
+
+We used AI tools during the project and reviewed everything they produced before keeping it.
+
+- **Claude** helped with early planning, CI setup, diagrams and some coding and troubleshooting.
+- **ChatGPT and Codex** helped with frontend development, backend test updates, documentation, the final report and the presentation.
+- **Gemini** helped troubleshoot deployment.
+
+AI-suggested code was kept only after it passed lint, the automated test suites and the CI coverage gates. The final report includes the full disclosure, and each team member's AI-use form is in the submission package.
