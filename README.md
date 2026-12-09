@@ -3,7 +3,7 @@
 
 [![CI](https://github.com/bsnt90210/ICS-499-Capstone/actions/workflows/hello.yml/badge.svg?branch=main)](https://github.com/bsnt90210/ICS-499-Capstone/actions/workflows/hello.yml)
 
-[Open the live app](https://mars-game-finder.onrender.com/)
+[Open the live app](https://mars-game-finder.onrender.com/) · [Watch the demo video (2:55)](https://github.com/bsnt90210/ICS-499-Capstone/releases/download/iteration-4/mars-demo.mp4)
 
 ![MARS Game Finder with genre and play-mode filters, time search, and game cards](docs/ui-final.png)
 
